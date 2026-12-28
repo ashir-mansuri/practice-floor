@@ -1,6 +1,5 @@
-/* Practice Floor: springs, the dragged controls, the gallery and everything that follows the scroll. */
+/* Practice Floor: the switches you can drag, the examples, the phone menu and the marks that follow the scroll. */
 
-const root = document.documentElement;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const find = (selector) => document.querySelector(selector);
@@ -8,8 +7,6 @@ const find = (selector) => document.querySelector(selector);
 const findAll = (selector, parent = document) => [...parent.querySelectorAll(selector)];
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
-
-const motionOff = () => calm || root.classList.contains('still');
 
 /* A spring described by damping (1 means no overshoot) and response in seconds.
    A new target keeps the current position and speed, so it can change at any time. */
@@ -239,59 +236,27 @@ function segments(control, mark, pick) {
 
 /* Hands on examples: a choice picks one entry from every data-n and data-t list. */
 
-const COUNT_TIME = 500;
 const EASE = 'cubic-bezier(.22, 1, .36, 1)';
-const shown = new WeakMap();
-const latest = new WeakMap();
 
 const orderOf = (element) => Number(element.style.getPropertyValue('--n')) || 0;
 
-function showNumber(element, value) {
-  shown.set(element, value);
-  element.textContent = String(Math.round(value)).replace('-', '−');
-}
-
-function countTo(element, goal, delay) {
-  const from = shown.get(element) ?? (Number(element.textContent) || 0);
-  const start = performance.now() + delay;
-  const run = {};
-
-  latest.set(element, run);
-
-  if (motionOff()) {
-    showNumber(element, goal);
-
-    return;
-  }
-
-  function step(now) {
-    // A newer choice has taken over this number.
-    if (latest.get(element) !== run) {
-      return;
-    }
-
-    const progress = clamp((now - start) / COUNT_TIME, 0, 1);
-
-    showNumber(element, from + (goal - from) * (1 - (1 - progress) ** 3));
-
-    if (progress < 1) {
-      requestAnimationFrame(step);
-    }
-  }
-
-  requestAnimationFrame(step);
-}
+// A real minus sign, not a hyphen.
+const written = (value) => String(value).replace('-', '−');
 
 function showText(element, text, order) {
   const isStamp = element.classList.contains('mark');
 
   const frames = isStamp
-    ? [{ opacity: 0, transform: 'scale(1.4)' }, { opacity: 1, transform: 'none' }]
+    ? [{ opacity: 0, transform: 'scale(1.15)' }, { opacity: 1, transform: 'none' }]
     : [{ opacity: 0 }, { opacity: 1 }];
+
+  if (element.textContent === text) {
+    return;
+  }
 
   element.textContent = text;
 
-  if (!motionOff()) {
+  if (!calm) {
     element.animate(frames, { delay: isStamp ? 350 : order * 70, duration: 350, easing: EASE, fill: 'backwards' });
   }
 }
@@ -303,7 +268,7 @@ function showExample(example, choice) {
     const value = Number(element.dataset.n.split(',')[choice]);
 
     element.style.setProperty('--v', value);
-    countTo(element.querySelector('.val') ?? element, value, orderOf(element) * 40);
+    (element.querySelector('.val') ?? element).textContent = written(value);
   }
 
   for (const element of findAll('[data-t]', example)) {
@@ -345,7 +310,6 @@ for (const study of findAll('.study')) {
   const choose = segments(study.querySelector('.seg'), 'aria-selected', (current) => {
     for (const [index, panel] of panels.entries()) {
       panel.classList.toggle('on', index === current);
-      panel.style.setProperty('--from', Math.sign(index - current));
       tabs[index].tabIndex = index === current ? 0 : -1;
     }
   });
@@ -364,97 +328,6 @@ for (const study of findAll('.study')) {
   });
 }
 
-/* Gallery: touch uses the browser's own scrolling. A mouse can drag and flick it too. */
-
-const gallery = find('#gallery');
-const tiles = findAll('.tile', gallery);
-const earlier = find('#prev');
-const later = find('#next');
-
-const furthest = () => gallery.scrollWidth - gallery.clientWidth;
-
-const restingPlaces = () => tiles.map((tile) => Math.min(furthest(), tile.offsetLeft - tiles[0].offsetLeft));
-
-const nearest = (places, wanted) =>
-  places.reduce((best, place) => (Math.abs(place - wanted) < Math.abs(best - wanted) ? place : best));
-
-const slide = new Spring(
-  (left) => {
-    gallery.scrollLeft = left;
-
-    if (!slide.moving && !dragging) {
-      gallery.classList.remove('held');
-    }
-  },
-  { rest: 0.5 },
-);
-
-let dragging = false;
-let grabbedScroll = 0;
-
-function slideTo(left, options) {
-  if (!slide.moving) {
-    slide.value = gallery.scrollLeft;
-  }
-
-  gallery.classList.add('held');
-  slide.to(left, options);
-}
-
-function markEnds() {
-  earlier.disabled = gallery.scrollLeft < 4;
-  later.disabled = gallery.scrollLeft > furthest() - 4;
-}
-
-function turn(direction) {
-  const from = slide.moving ? slide.target : gallery.scrollLeft;
-  const places = restingPlaces();
-  const next = direction > 0 ? places.find((place) => place > from + 4) : places.findLast((place) => place < from - 4);
-
-  if (next !== undefined) {
-    slideTo(next, { response: 0.45 });
-  }
-}
-
-function letGo() {
-  if (slide.moving) {
-    slide.stop();
-    gallery.classList.remove('held');
-  }
-}
-
-onDrag(gallery, {
-  accepts: ({ pointerType }) => pointerType === 'mouse',
-  end: (distance, speed) => {
-    const wanted = grabbedScroll - distance - project(speed, 0.996);
-
-    dragging = false;
-    slide.value = gallery.scrollLeft;
-    slideTo(nearest(restingPlaces(), wanted), { response: 0.45, speed: -speed });
-  },
-  move: (distance) => {
-    gallery.scrollLeft = grabbedScroll - distance;
-  },
-  start: () => {
-    dragging = true;
-    slide.stop();
-    grabbedScroll = gallery.scrollLeft;
-    gallery.classList.add('held');
-  },
-});
-
-earlier.addEventListener('click', () => turn(-1));
-
-later.addEventListener('click', () => turn(1));
-
-gallery.addEventListener('dragstart', (event) => event.preventDefault());
-
-gallery.addEventListener('wheel', letGo, { passive: true });
-
-gallery.addEventListener('touchstart', letGo, { passive: true });
-
-gallery.addEventListener('scroll', markEnds, { passive: true });
-
 /* Menu on phones */
 
 const bar = find('#bar');
@@ -463,6 +336,7 @@ const burger = find('#burger');
 function setMenu(open) {
   bar.classList.toggle('open', open);
   burger.setAttribute('aria-expanded', open);
+  burger.textContent = open ? 'Close' : 'Menu';
 }
 
 burger.addEventListener('click', () => setMenu(!bar.classList.contains('open')));
@@ -488,107 +362,36 @@ addEventListener('keydown', ({ key }) => {
   }
 });
 
-/* Loops stop by hand, and when they are off the screen. */
+/* The menu marks the part you are reading, and the big line darkens word by word. */
 
-find('#pause').addEventListener('click', ({ currentTarget }) => {
-  const paused = root.classList.toggle('still');
-
-  currentTarget.textContent = paused ? 'Play animations' : 'Pause animations';
-});
-
-const offScreen = new IntersectionObserver((entries) => {
-  for (const { target, isIntersecting } of entries) {
-    target.classList.toggle('off', !isIntersecting);
-  }
-});
-
-for (const scene of findAll('.hero, .tile, .last')) {
-  offScreen.observe(scene);
-}
-
-/* Cards that arrive once. What is already on the screen stays as it is. */
-
-const reveal = new IntersectionObserver(
-  (entries) => {
-    for (const { target, isIntersecting } of entries) {
-      if (isIntersecting) {
-        reveal.unobserve(target);
-        target.classList.remove('wait');
-      }
-    }
-  },
-  { rootMargin: '0px 0px -8% 0px' },
-);
-
-for (const card of findAll('.rise')) {
-  if (card.getBoundingClientRect().top > innerHeight) {
-    card.classList.add('wait');
-    reveal.observe(card);
-  }
-}
-
-/* Everything that follows the scroll: the menu mark, the truck and the big line. */
-
-const RIG_WIDTH = 56;
-const road = find('#road');
-const rig = find('.rig');
-const stops = findAll('.road a');
-const games = findAll('.game');
 const menuLinks = findAll('.links a');
 const chapters = menuLinks.map((link) => find(link.hash));
 const line = find('#line');
 const words = findAll('span', line);
 
-let gameTops = [];
-let gamesEnd = 0;
 let chapterTops = [];
 
-const topOf = (element) => element.getBoundingClientRect().top + scrollY;
-
 function measure() {
-  gameTops = games.map(topOf);
-  gamesEnd = topOf(games.at(-1)) + games.at(-1).offsetHeight;
-  chapterTops = chapters.map(topOf);
+  chapterTops = chapters.map((chapter) => chapter.getBoundingClientRect().top + scrollY);
 }
 
-function markCurrent(links, current) {
-  for (const [index, link] of links.entries()) {
+function followScroll() {
+  const reading = scrollY + innerHeight * 0.4;
+  const current = chapterTops.findLastIndex((top) => top <= reading);
+  const box = line.getBoundingClientRect();
+  const progress = (innerHeight * 0.85 - box.top) / (innerHeight * 0.4 + box.height * 0.5);
+
+  for (const [index, link] of menuLinks.entries()) {
     if (index === current) {
       link.setAttribute('aria-current', 'true');
     } else {
       link.removeAttribute('aria-current');
     }
   }
-}
-
-function driveTruck(reading) {
-  const current = gameTops.findLastIndex((top) => top <= reading);
-  const from = gameTops[current] ?? gameTops[0] - innerHeight * 0.6;
-  const to = gameTops[current + 1] ?? gamesEnd;
-  const stopWidth = (road.clientWidth - 16) / games.length;
-  const center = 8 + (current + (reading - from) / (to - from) + 0.5) * stopWidth;
-  const left = clamp(center - RIG_WIDTH / 2, 16, road.clientWidth - RIG_WIDTH - 16);
-
-  rig.style.transform = `translateX(${left}px)`;
-  road.classList.toggle('on', reading > gameTops[0] && scrollY + innerHeight * 0.6 < gamesEnd);
-  markCurrent(stops, current);
-}
-
-function lightWords() {
-  const box = line.getBoundingClientRect();
-  const progress = (innerHeight * 0.85 - box.top) / (innerHeight * 0.4 + box.height * 0.5);
 
   for (const [index, word] of words.entries()) {
     word.classList.toggle('dim', !calm && index / words.length >= progress);
   }
-}
-
-function followScroll() {
-  const reading = scrollY + innerHeight * 0.4;
-
-  markCurrent(menuLinks, chapterTops.findLastIndex((top) => top <= reading));
-  driveTruck(reading);
-  lightWords();
 }
 
 let waiting = false;
@@ -612,5 +415,4 @@ addEventListener(
 new ResizeObserver(() => {
   measure();
   followScroll();
-  markEnds();
 }).observe(document.body);
