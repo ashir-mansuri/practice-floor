@@ -1,5 +1,5 @@
 /* Practice Floor. One grid with three edges: left, middle and right.
-   Grays are neutral. The only colors are the five game colors, one raspberry and their own lighter and darker tones. */
+   Grays are neutral. The only colors are the six game colors and their own lighter and darker tones. */
 @font-face {
   font-family: "Geist Mono";
   src: url(geist-mono.woff2) format("woff2");
@@ -90,6 +90,12 @@
   --on: #ffffff;
   --press: #3856ca;
   --shade: #172598;
+}
+.h2h {
+  --c: #c93c60;
+  --on: #ffffff;
+  --press: #b52a50;
+  --shade: #7c0f31;
 }
 .rtr {
   --c: #ffd24a;
@@ -421,9 +427,6 @@ header nav {
   width: 100%;
   border-radius: 8px;
   transition: opacity 200ms var(--ease);
-}
-.room.b2b {
-  grid-column: 1/-1;
 }
 .room:hover {
   text-decoration: underline;
@@ -779,6 +782,39 @@ header nav {
   bottom: 0;
   left: calc(96px + (100% - 148px) * 0.3846);
   border-left: 2px dashed var(--ink);
+}
+.h2h-s .bars {
+  display: grid;
+  gap: 8px;
+}
+.h2h-s .col {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 24px;
+  gap: 12px;
+  align-items: center;
+}
+.h2h-s .col span {
+  order: -1;
+}
+.h2h-s .fill {
+  height: 40px;
+  background: var(--c);
+  transform: scaleX(calc(var(--v) / 7));
+  transform-origin: 0 50%;
+}
+.h2h-s .val {
+  order: 1;
+  font: var(--strong);
+  text-align: right;
+}
+.h2h-s .col:nth-child(2) .fill {
+  background: var(--soft);
+}
+.h2h-s .col:nth-child(3) .fill {
+  background: var(--line);
+}
+.h2h-s .deal span {
+  font: var(--heading-6);
 }
 .b2b-s .bars {
   position: relative;
