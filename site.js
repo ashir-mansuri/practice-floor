@@ -1,4 +1,4 @@
-/* Practice Floor: the switches you can drag, the examples, the phone menu and the marks that follow the scroll. */
+/* Practice Floor: the switches you can drag, the examples, the phone menu, the game views and the marks that follow the scroll. */
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -362,6 +362,89 @@ addEventListener('keydown', ({ key }) => {
   }
 });
 
+/* Views. The style sheet swaps the front page for the game in the address.
+   This part names the page after the game and finds the old place on the front page again. */
+
+const title = document.title;
+const root = document.documentElement;
+const openGame = () => findAll('.game').find(({ id }) => `#${id}` === location.hash);
+
+let shown = openGame();
+let homePlace = 0;
+let followed = false;
+
+// Swapping views should be instant, not a long glide past everything in between.
+function jump(top) {
+  root.style.scrollBehavior = 'auto';
+  scrollTo(0, top);
+  requestAnimationFrame(() => {
+    root.style.scrollBehavior = '';
+  });
+}
+
+function nameView() {
+  const heading = shown?.querySelector('h2');
+
+  document.title = heading ? `${heading.textContent} | ${title}` : title;
+
+  return heading;
+}
+
+addEventListener(
+  'click',
+  ({ target }) => {
+    const link = target.closest?.('a[href^="#"]');
+
+    if (link) {
+      followed = true;
+
+      if (!shown) {
+        homePlace = scrollY;
+      }
+
+      if (find(link.hash)?.matches('.game') || shown) {
+        root.style.scrollBehavior = 'auto';
+        setTimeout(() => {
+          root.style.scrollBehavior = '';
+        }, 100);
+      }
+    }
+  },
+  { capture: true },
+);
+
+addEventListener('hashchange', () => {
+  const before = shown;
+
+  shown = openGame();
+
+  const heading = nameView();
+
+  if (shown) {
+    if (followed) {
+      jump(0);
+    }
+
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  } else if (before) {
+    // Back returns to the place you left. A menu link goes where it says.
+    if (followed) {
+      find(location.hash || '#main').scrollIntoView({ behavior: 'instant' });
+    } else {
+      jump(homePlace);
+    }
+  }
+
+  followed = false;
+});
+
+nameView();
+
+if (shown) {
+  jump(0);
+}
+
 /* The menu marks the part you are reading, and the big line darkens word by word. */
 
 const menuLinks = findAll('.links a');
@@ -377,7 +460,8 @@ function measure() {
 
 function followScroll() {
   const reading = scrollY + innerHeight * 0.4;
-  const current = chapterTops.findLastIndex((top) => top <= reading);
+  // Inside a game the menu marks Games, the first link.
+  const current = openGame() ? 0 : chapterTops.findLastIndex((top) => top <= reading);
   const box = line.getBoundingClientRect();
   const progress = (innerHeight * 0.85 - box.top) / (innerHeight * 0.4 + box.height * 0.5);
 
