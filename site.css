@@ -440,7 +440,7 @@ header nav {
 }
 .jobs li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 208px;
+  grid-template-columns: minmax(0, 1fr) 288px;
   gap: 8px 48px;
 }
 .jobs p,
