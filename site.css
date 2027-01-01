@@ -1,4 +1,4 @@
-/* Practice Floor. The front page shows the six games; each game opens in its own view.
+/* Practice Floor. The front page shows the seven games; each game opens in its own view.
    Every section has its title on the left and its content on the right.
    Buttons are blue or gray. The game colors stay in the drawings, the screenshots and the charts. */
 @font-face {
@@ -100,6 +100,10 @@
 .d2d {
   --c: #f2913d;
   --shade: #a75900;
+}
+.fts {
+  --c: #a9cbf2;
+  --shade: #4a78ad;
 }
 .b2b {
   --c: #197a6d;
@@ -378,6 +382,12 @@ header nav {
   display: grid;
   grid-template-rows: auto 1fr auto;
   row-gap: 16px;
+}
+@media (min-width: 1200px) {
+  .cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 56px 24px;
+  }
 }
 .pic svg {
   width: 100%;
@@ -1032,6 +1042,45 @@ summary .ic {
 }
 .records {
   font: var(--label);
+}
+/* The six pallets leave the box truck and take the free places in the trailer */
+.fts-s .load {
+  display: grid;
+  gap: 4px;
+}
+.fts-s .load p {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, auto);
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 8px;
+  border-radius: 4px;
+  background: var(--bg);
+}
+.fts-s .small p {
+  width: 50%;
+}
+.fts-s i {
+  aspect-ratio: 1;
+  border-radius: 2px;
+  border: 1px dashed var(--soft);
+  transition:
+    background-color 300ms linear,
+    border-color 300ms linear;
+}
+.fts-s .on {
+  border: 1px solid #c99a5e;
+  background: #e6bd86;
+}
+.fts-s .small .add,
+[data-on="1"] .fts-s .add {
+  border: 1px solid #2f49ad;
+  background: #4566db;
+}
+[data-on="1"] .fts-s .small .add {
+  border: 1px dashed var(--soft);
+  background: none;
 }
 
 /* Two panels that swap places fade at the same speed, and add up to full strength while they overlap */
