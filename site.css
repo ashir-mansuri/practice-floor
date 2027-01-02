@@ -1,4 +1,4 @@
-/* Practice Floor. The front page shows the seven games; each game opens in its own view.
+/* Practice Floor. The front page shows the eight games and courses; each one opens in its own view.
    Every section has its title on the left and its content on the right.
    Buttons are blue or gray. The game colors stay in the drawings, the screenshots and the charts. */
 @font-face {
@@ -108,6 +108,10 @@
 .b2b {
   --c: #197a6d;
   --shade: #013d35;
+}
+.wac {
+  --c: #8a6fd6;
+  --shade: #43308a;
 }
 * {
   box-sizing: border-box;
@@ -1081,6 +1085,30 @@ summary .ic {
 [data-on="1"] .fts-s .small .add {
   border: 1px dashed var(--soft);
   background: none;
+}
+
+/* The count on the page, the copy in the browser and the count after the reload */
+.wac-s .code {
+  padding: 16px;
+  border-radius: 4px;
+  background: light-dark(#1f1f1f, #000);
+  color: #f5f5f5;
+}
+.wac-s .code span {
+  font: 500 0.8125rem/20px var(--mono);
+  font-variant-numeric: slashed-zero;
+  white-space: pre-wrap;
+}
+.wac-s .papers div:nth-child(2) {
+  background: #d9cff5;
+  transform: none;
+}
+.wac-s .papers div:nth-child(3) {
+  background: #fee3e7;
+  transition: background-color 300ms linear;
+}
+[data-on="1"] .wac-s .papers div:nth-child(3) {
+  background: #bfe5cb;
 }
 
 /* Two panels that swap places fade at the same speed, and add up to full strength while they overlap */

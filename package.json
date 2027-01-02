@@ -2,7 +2,7 @@
   "name": "practice-floor",
   "private": true,
   "version": "1.0.0",
-  "description": "A website that links seven learning games and shows students how to use them at work",
+  "description": "A website that links eight learning games and courses and shows students how to use them at work",
   "type": "module",
   "scripts": {
     "start": "python3 -m http.server 8000",
